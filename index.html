@@ -41,6 +41,14 @@ textarea{min-height:110px;direction:ltr;text-align:left}
 .status{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--card);display:none}
 .status.on{display:block}
 .status.err{color:var(--acc)}
+.addrem{width:100%;font-size:20px;padding:18px;margin:0 0 16px;background:#0b5fd9;color:#fff;border-radius:16px;box-shadow:0 4px 14px rgba(11,95,217,.35)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:90}.modal.hide{display:none}
+.sheet{background:var(--bg,#fff);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;max-height:92vh;overflow:auto}
+.sheet label{display:flex;flex-direction:column;gap:6px;font-weight:600}.sheet h2{margin:0}
+.sheet input[type=time]{font-size:24px;text-align:center;min-height:56px}
+.sheet .go{font-size:20px;padding:16px;background:#0b5fd9;color:#fff}.sheet.center{text-align:center;align-items:stretch}.biglbl{font-size:20px;line-height:1.7;margin:0}
+.trow{display:flex;gap:8px;align-items:center}.trow button{flex:0 0 auto}
+
 .status.big{font-size:18px;line-height:1.7;border:2px solid #0b5fd9}
 .alarmbox{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}.alarmbox h3{margin:0 0 6px}
 .ringov{position:fixed;inset:0;background:rgba(200,20,40,.92);display:flex;align-items:center;justify-content:center;z-index:99}.ringov.hide{display:none}.ringcard{text-align:center;color:#fff;padding:24px}.bell{font-size:90px;animation:sh .5s infinite}.ringtxt{font-size:24px;font-weight:700;margin:12px 0 22px}.ringcard button{background:#fff;color:#c8142a;font-size:20px;padding:16px 24px}@keyframes sh{0%,100%{transform:rotate(-15deg)}50%{transform:rotate(15deg)}}
@@ -82,6 +90,7 @@ nav button[aria-current=page]{color:var(--pri);background:var(--card)}
 
 <main>
 <section id="v-scan">
+  <button class="addrem" data-open-rem>⏰ أضف تنبيه دواء</button>
   <label class="drop" id="drop" for="file">
     <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="color:var(--pri)" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="4"/></svg>
     <b>صوّر الوصفة أو اختر صورة</b>
@@ -114,6 +123,7 @@ nav button[aria-current=page]{color:var(--pri);background:var(--card)}
 
 <section id="v-meds" class="hide">
   <h2>أدويتي</h2>
+  <button class="addrem" data-open-rem>⏰ أضف تنبيه دواء</button>
   <div id="meds"></div>
   <div class="row">
     <button id="ics" class="ghost">ما طلعت نافذة التقويم؟ اضغط هنا</button>
@@ -138,6 +148,30 @@ nav button[aria-current=page]{color:var(--pri);background:var(--card)}
 <p class="note">هذا مشروع تعليمي، وما يغني عن الطبيب أو الصيدلي. راجع النتيجة دائمًا قبل الحفظ.</p>
 </main>
 
+<div id="rem" class="modal hide" role="dialog" aria-modal="true" aria-labelledby="remH">
+ <form id="remForm" class="sheet">
+  <h2 id="remH">⏰ تنبيه دواء جديد</h2>
+  <label>اسم الدواء<input id="remName" required placeholder="مثلًا: بنادول" autocomplete="off"></label>
+  <label>وقت التنبيه</label>
+  <div id="remTimes"></div>
+  <button type="button" id="remMore" class="ghost">+ وقت ثاني باليوم</button>
+  <label>كم يوم؟
+   <select id="remDays"><option value="1">يوم واحد</option><option value="3">3 أيام</option><option value="5">5 أيام</option><option value="7" selected>أسبوع</option><option value="14">أسبوعين</option><option value="30">شهر</option><option value="0">مستمر</option></select></label>
+  <button type="submit" class="go">🔔 فعّل التنبيه</button>
+  <button type="button" id="remClose" class="ghost">إلغاء</button>
+  <p class="note">بعد ما تضغط «فعّل التنبيه» تطلع نافذة التقويم، اضغط فيها «إضافة الكل».</p>
+ </form>
+</div>
+<div id="remDone" class="modal hide" role="alertdialog" aria-modal="true">
+ <div class="sheet center">
+  <div style="font-size:64px">📅</div>
+  <h2>خطوة أخيرة</h2>
+  <p class="biglbl">بالنافذة اللي طلعت، اضغط<br><b>«إضافة الكل»</b> فوق</p>
+  <p class="note">وإذا ما طلعت نافذة، اضغط الزر هذا:</p>
+  <button id="remAgain" class="ghost">افتح التقويم مرة ثانية</button>
+  <button id="remOk" class="go">تمام، ضفته ✅</button>
+ </div>
+</div>
 <div id="ring" class="ringov hide" role="alertdialog" aria-live="assertive"><div class="ringcard"><div class="bell">🔔</div><div id="ringTxt" class="ringtxt">وقت الدواء</div><button id="stopRing">أخذته، وگّف الجرس</button></div></div>
 <nav>
   <button id="t-scan" aria-current="page">قراءة وصفة</button>
@@ -311,6 +345,22 @@ $('copyIcs').addEventListener('click',async()=>{try{await navigator.clipboard.wr
 $('t-scan').addEventListener('click',()=>show(items.length?'review':'scan'));
 $('t-meds').addEventListener('click',()=>show('meds'));
 show('scan');
+
+
+// ---- simple "add reminder" window ----
+function addTimeRow(v){const d=document.createElement('div');d.className='trow';d.innerHTML='<input type="time" required value="'+v+'" aria-label="وقت التنبيه"><button type="button" class="ghost" aria-label="حذف الوقت">✕</button>';d.querySelector('button').onclick=()=>{if($('remTimes').children.length>1)d.remove()};$('remTimes').appendChild(d)}
+function soon(){const d=new Date(Date.now()+3*60000);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+document.querySelectorAll('[data-open-rem]').forEach(b=>b.addEventListener('click',()=>{$('remForm').reset();$('remTimes').innerHTML='';addTimeRow(soon());$('rem').classList.remove('hide');setTimeout(()=>$('remName').focus(),50)}));
+$('remMore').addEventListener('click',()=>addTimeRow('21:00'));
+$('remClose').addEventListener('click',()=>$('rem').classList.add('hide'));
+let lastAdd=[];
+$('remForm').addEventListener('submit',e=>{e.preventDefault();const clock=[...new Set([...$('remTimes').querySelectorAll('input')].map(i=>i.value).filter(Boolean))].sort();if(!clock.length)return;
+  const m={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:$('remName').value.trim(),strength:'',form:'tab',dose:'1',times:clock.length,clock,days:+$('remDays').value||0,meal:'any',prn:false,start:ymd(new Date()),raw:''};
+  saved=[...saved,m];persist();lastAdd=[m];$('rem').classList.add('hide');show('meds');
+  try{dlIcs(buildIcs(lastAdd),'medicine-reminder.ics')}catch(err){}
+  $('remDone').classList.remove('hide')});
+$('remAgain').addEventListener('click',()=>{try{dlIcs(buildIcs(lastAdd),'medicine-reminder.ics')}catch(err){}});
+$('remOk').addEventListener('click',()=>$('remDone').classList.add('hide'));
 
 // ---- alarm test & in-app bell ----
 function dlIcs(txt,name){const url=URL.createObjectURL(new Blob([txt],{type:'text/calendar'}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
