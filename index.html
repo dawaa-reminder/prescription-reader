@@ -358,7 +358,7 @@ function buildIcs(list=saved){const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-
       L.push('BEGIN:VEVENT',`UID:${m.id}-${j}-${k}@rxreader`,`DTSTAMP:${stamp}`,`DTSTART:${icsDT(s2)}`,'DURATION:PT10M',`RRULE:FREQ=DAILY${count?';COUNT='+count:''}`,`SUMMARY:${icsEsc(sumK)}`,`DESCRIPTION:${icsEsc(desc+(m.thumb?"\\nاضغط الرابط حتى تشوف صورة الدواء":""))}`,`URL:${doseLink(m,t)}`,'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsEsc(sumK)}`,'TRIGGER:PT0M','END:VALARM','END:VEVENT')}})}
   L.push('END:VCALENDAR');return L.map(icsFold).join('\r\n')}
 $('ics').addEventListener('click',()=>{const txt=buildIcs(),s=$('icsStatus');s.className='status on';
-  try{const url=URL.createObjectURL(new Blob([txt],{type:'text/calendar'}));const a=document.createElement('a');a.href=url;a.download='medicine-reminders.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  try{dlIcs(txt,'medicine-reminders.ics');
     s.textContent='إذا طلعت نافذة التقويم اضغط "إضافة الكل". وإذا نزل كملف، افتحه من التنزيلات.';$('icsText').value=txt;$('icsBox').classList.remove('hide')}
   catch(e){s.textContent='انسخ نص التقويم من تحت.';$('icsText').value=txt;$('icsBox').classList.remove('hide');$('icsBox').open=true}});
 $('copyIcs').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('icsText').value);$('copyIcs').textContent='تم النسخ'}catch(e){$('icsText').select()}});
@@ -405,7 +405,7 @@ $('remAgain').addEventListener('click',()=>{try{dlIcs(buildIcs(lastAdd),'medicin
 $('remOk').addEventListener('click',()=>$('remDone').classList.add('hide'));
 
 // ---- alarm test & in-app bell ----
-function dlIcs(txt,name){const url=URL.createObjectURL(new Blob([txt],{type:'text/calendar'}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+function dlIcs(txt,name){if(/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){location.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(txt);return}const url=URL.createObjectURL(new Blob([txt],{type:'text/calendar'}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
 $('testCal').addEventListener('click',()=>{const s=new Date(Date.now()+2*60000);s.setSeconds(0,0);if(s-Date.now()<90000)s.setMinutes(s.getMinutes()+1);const now=new Date();
   const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Prescription Reader//AR','METHOD:PUBLISH','BEGIN:VEVENT','UID:test-'+now.getTime()+'@rxreader','DTSTAMP:'+icsDT(now),'DTSTART:'+icsDT(s),'DURATION:PT5M','SUMMARY:💊 تجربة تنبيه الدواء','DESCRIPTION:إذا وصلك هذا التنبيه، فتذكيرات الأدوية تشتغل.','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:💊 تجربة تنبيه الدواء','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
   dlIcs(txt,'test-reminder.ics');const b=$('bellStatus');b.className='status on';b.textContent='التنبيه التجريبي على الساعة '+fmtT(s)+'. اضغط "إضافة الكل" بنافذة التقويم، وسكّر التطبيق وانتظر.'});
