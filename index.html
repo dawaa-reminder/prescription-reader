@@ -41,6 +41,7 @@ textarea{min-height:110px;direction:ltr;text-align:left}
 .status{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--card);display:none}
 .status.on{display:block}
 .status.err{color:var(--acc)}
+.status.big{font-size:18px;line-height:1.7;border:2px solid #0b5fd9}
 .alarmbox{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}.alarmbox h3{margin:0 0 6px}
 .ringov{position:fixed;inset:0;background:rgba(200,20,40,.92);display:flex;align-items:center;justify-content:center;z-index:99}.ringov.hide{display:none}.ringcard{text-align:center;color:#fff;padding:24px}.bell{font-size:90px;animation:sh .5s infinite}.ringtxt{font-size:24px;font-weight:700;margin:12px 0 22px}.ringcard button{background:#fff;color:#c8142a;font-size:20px;padding:16px 24px}@keyframes sh{0%,100%{transform:rotate(-15deg)}50%{transform:rotate(15deg)}}
 details{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
@@ -106,7 +107,7 @@ nav button[aria-current=page]{color:var(--pri);background:var(--card)}
   <p class="note" style="margin-top:0">تأكد من كل دواء وعدّل أي شي غلط قبل الحفظ.</p>
   <div id="items"></div>
   <div class="row">
-    <button id="save">احفظ الأدوية</button>
+    <button id="save">احفظ وفعّل التنبيه 🔔</button>
     <button id="back" class="ghost">رجوع</button>
   </div>
 </section>
@@ -115,17 +116,17 @@ nav button[aria-current=page]{color:var(--pri);background:var(--card)}
   <h2>أدويتي</h2>
   <div id="meds"></div>
   <div class="row">
-    <button id="ics">أضف التذكيرات لتقويم الآيفون</button>
+    <button id="ics" class="ghost">ما طلعت نافذة التقويم؟ اضغط هنا</button>
   </div>
   <div id="icsStatus" class="status" role="status"></div>
-  <div class="alarmbox">
-    <h3>تجربة التنبيه</h3>
+  <details class="alarmbox">
+    <summary><b>تجربة التنبيه</b></summary>
     <p class="note"><b>1. تنبيه التقويم</b> يوصل حتى لو التطبيق مسدود. اضغط الزر، وبعدين "إضافة الكل" بنافذة التقويم، وانتظر دقيقتين.</p>
     <div class="row"><button id="testCal" class="ghost">جرّب تنبيه التقويم بعد دقيقتين</button></div>
     <p class="note"><b>2. جرس داخل التطبيق</b> يدق بصوت عالي بوقت كل جرعة، بس لازم التطبيق يبقى مفتوح والشاشة شغالة.</p>
     <div class="row"><button id="ringNow" class="ghost">اسمع الجرس هسه</button><button id="armBell" class="ghost">شغّل الجرس للجرعات</button></div>
     <div id="bellStatus" class="status" role="status"></div>
-  </div>
+  </details>
   <details id="icsBox" class="hide">
     <summary>نص ملف التقويم</summary>
     <p class="note">إذا التنزيل ما اشتغل، انسخ النص واحفظه بملف اسمه <span class="ltr">reminders.ics</span>.</p>
@@ -271,7 +272,9 @@ $('demo').addEventListener('click',()=>{const t='Arnoxil 500mg 1x3 for 7 days\nP
 $('back').addEventListener('click',()=>show('scan'));
 
 // ---- save & list ----
-$('save').addEventListener('click',()=>{const now=new Date();const add=items.filter(it=>it.include&&it.med).map(it=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:it.med.name,strength:it.strength,form:it.form,dose:it.dose,times:it.times,clock:[...it.clock],days:it.days,meal:it.meal,prn:it.prn,start:ymd(now),raw:it.raw}));saved=[...saved,...add];persist();items=[];show('meds')});
+$('save').addEventListener('click',()=>{const now=new Date();const add=items.filter(it=>it.include&&it.med).map(it=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:it.med.name,strength:it.strength,form:it.form,dose:it.dose,times:it.times,clock:[...it.clock],days:it.days,meal:it.meal,prn:it.prn,start:ymd(now),raw:it.raw}));saved=[...saved,...add];persist();items=[];show('meds');
+  if(add.some(m=>!m.prn&&m.clock.length)){try{dlIcs(buildIcs(add),'medicine-reminders.ics')}catch(e){}
+    const s=$('icsStatus');s.className='status on big';s.innerHTML='<b>خطوة أخيرة:</b> طلعتلك نافذة التقويم، اضغط <b>«إضافة الكل»</b> فوق.<br>بعدها يوصلك تنبيه بوقت كل جرعة، حتى لو التطبيق مسدود ✅';}});
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const parseYmd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 function endDate(m){if(!m.days)return null;const d=parseYmd(m.start);d.setDate(d.getDate()+m.days);return d}
@@ -293,8 +296,8 @@ $('meds').addEventListener('click',e=>{const id=e.target.closest('[data-del]')?.
 const pad=n=>String(n).padStart(2,'0');
 const icsDT=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'T'+pad(d.getHours())+pad(d.getMinutes())+'00';
 const icsEsc=s=>String(s).replace(/[\\;,]/g,c=>'\\'+c).replace(/\n/g,'\\n');
-function buildIcs(){const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Prescription Reader//AR','CALSCALE:GREGORIAN','METHOD:PUBLISH'];const now=new Date(),stamp=icsDT(now);
-  for(const m of saved){if(m.prn)continue;const e=endDate(m);if(e&&e<=now)continue;
+function buildIcs(list=saved){const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Prescription Reader//AR','CALSCALE:GREGORIAN','METHOD:PUBLISH'];const now=new Date(),stamp=icsDT(now);
+  for(const m of list){if(m.prn)continue;const e=endDate(m);if(e&&e<=now)continue;
     m.clock.forEach((t,j)=>{const [h,mi]=t.split(':').map(Number);const s=parseYmd(m.start);s.setHours(h,mi,0,0);let count=m.days||null;while(s<now){s.setDate(s.getDate()+1);if(count)count--}if(count===0)return;
       const sum=`💊 ${m.name} ${m.strength}`.trim(),desc=`${m.dose} ${FORM[m.form]||m.form} — ${MEAL[m.meal]||''}`;
       L.push('BEGIN:VEVENT',`UID:${m.id}-${j}@rxreader`,`DTSTAMP:${stamp}`,`DTSTART:${icsDT(s)}`,'DURATION:PT10M',`RRULE:FREQ=DAILY${count?';COUNT='+count:''}`,`SUMMARY:${icsEsc(sum)}`,`DESCRIPTION:${icsEsc(desc)}`,'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsEsc(sum)}`,'TRIGGER:PT0M','END:VALARM','END:VEVENT')})}
@@ -323,7 +326,9 @@ $('ringNow').addEventListener('click',()=>{unlock();ring('هذا صوت الجر
 async function keepAwake(){try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(armed&&document.visibilityState==='visible')keepAwake()});
 function checkDue(){if(!armed)return;const n=new Date(),hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');const due=saved.filter(m=>!m.prn&&m.clock.includes(hm)&&!(endDate(m)&&endDate(m)<=n));const key=n.toDateString()+hm;if(due.length&&key!==lastKey){lastKey=key;ring('وقت الدواء: '+due.map(m=>m.name).join('، '))}}
-$('armBell').addEventListener('click',()=>{unlock();armed=!armed;const b=$('bellStatus');b.className='status on';
+function autoArm(){if(armed)return;unlock();armed=true;keepAwake();setInterval(checkDue,10000);checkDue();$('armBell').textContent='وگّف الجرس'}
+document.addEventListener('pointerdown',autoArm,{once:true});
+$('armBell').addEventListener('click',()=>{unlock();if(armed&&!$('armBell').dataset.manual){$('armBell').dataset.manual=1}armed=!armed;const b=$('bellStatus');b.className='status on';
   if(armed){keepAwake();setInterval(checkDue,10000);checkDue();$('armBell').textContent='وگّف الجرس';b.textContent='الجرس شغّال ✅ خلّي التطبيق مفتوح والشاشة شغالة والصوت مو صامت، ويدق بوقت كل جرعة.'}
   else{try{wake&&wake.release()}catch(e){}$('armBell').textContent='شغّل الجرس للجرعات';b.textContent='الجرس متوقف.'}});
 
