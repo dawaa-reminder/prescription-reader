@@ -41,6 +41,8 @@ textarea{min-height:110px;direction:ltr;text-align:left}
 .status{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--card);display:none}
 .status.on{display:block}
 .status.err{color:var(--acc)}
+.alarmbox{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}.alarmbox h3{margin:0 0 6px}
+.ringov{position:fixed;inset:0;background:rgba(200,20,40,.92);display:flex;align-items:center;justify-content:center;z-index:99}.ringov.hide{display:none}.ringcard{text-align:center;color:#fff;padding:24px}.bell{font-size:90px;animation:sh .5s infinite}.ringtxt{font-size:24px;font-weight:700;margin:12px 0 22px}.ringcard button{background:#fff;color:#c8142a;font-size:20px;padding:16px 24px}@keyframes sh{0%,100%{transform:rotate(-15deg)}50%{transform:rotate(15deg)}}
 details{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 summary{cursor:pointer;font-weight:600;min-height:32px}
 .card{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;background:var(--bg)}
@@ -116,6 +118,14 @@ nav button[aria-current=page]{color:var(--pri);background:var(--card)}
     <button id="ics">أضف التذكيرات لتقويم الآيفون</button>
   </div>
   <div id="icsStatus" class="status" role="status"></div>
+  <div class="alarmbox">
+    <h3>تجربة التنبيه</h3>
+    <p class="note"><b>1. تنبيه التقويم</b> يوصل حتى لو التطبيق مسدود. اضغط الزر، وبعدين "إضافة الكل" بنافذة التقويم، وانتظر دقيقتين.</p>
+    <div class="row"><button id="testCal" class="ghost">جرّب تنبيه التقويم بعد دقيقتين</button></div>
+    <p class="note"><b>2. جرس داخل التطبيق</b> يدق بصوت عالي بوقت كل جرعة، بس لازم التطبيق يبقى مفتوح والشاشة شغالة.</p>
+    <div class="row"><button id="ringNow" class="ghost">اسمع الجرس هسه</button><button id="armBell" class="ghost">شغّل الجرس للجرعات</button></div>
+    <div id="bellStatus" class="status" role="status"></div>
+  </div>
   <details id="icsBox" class="hide">
     <summary>نص ملف التقويم</summary>
     <p class="note">إذا التنزيل ما اشتغل، انسخ النص واحفظه بملف اسمه <span class="ltr">reminders.ics</span>.</p>
@@ -127,6 +137,7 @@ nav button[aria-current=page]{color:var(--pri);background:var(--card)}
 <p class="note">هذا مشروع تعليمي، وما يغني عن الطبيب أو الصيدلي. راجع النتيجة دائمًا قبل الحفظ.</p>
 </main>
 
+<div id="ring" class="ringov hide" role="alertdialog" aria-live="assertive"><div class="ringcard"><div class="bell">🔔</div><div id="ringTxt" class="ringtxt">وقت الدواء</div><button id="stopRing">أخذته، وگّف الجرس</button></div></div>
 <nav>
   <button id="t-scan" aria-current="page">قراءة وصفة</button>
   <button id="t-meds">أدويتي</button>
@@ -297,6 +308,25 @@ $('copyIcs').addEventListener('click',async()=>{try{await navigator.clipboard.wr
 $('t-scan').addEventListener('click',()=>show(items.length?'review':'scan'));
 $('t-meds').addEventListener('click',()=>show('meds'));
 show('scan');
+
+// ---- alarm test & in-app bell ----
+function dlIcs(txt,name){const url=URL.createObjectURL(new Blob([txt],{type:'text/calendar'}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+$('testCal').addEventListener('click',()=>{const s=new Date(Date.now()+2*60000);s.setSeconds(0,0);if(s-Date.now()<90000)s.setMinutes(s.getMinutes()+1);const now=new Date();
+  const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Prescription Reader//AR','METHOD:PUBLISH','BEGIN:VEVENT','UID:test-'+now.getTime()+'@rxreader','DTSTAMP:'+icsDT(now),'DTSTART:'+icsDT(s),'DURATION:PT5M','SUMMARY:💊 تجربة تنبيه الدواء','DESCRIPTION:إذا وصلك هذا التنبيه، فتذكيرات الأدوية تشتغل.','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:💊 تجربة تنبيه الدواء','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  dlIcs(txt,'test-reminder.ics');const b=$('bellStatus');b.className='status on';b.textContent='التنبيه التجريبي على الساعة '+fmtT(s)+'. اضغط "إضافة الكل" بنافذة التقويم، وسكّر التطبيق وانتظر.'});
+let ac=null,ringT=null,armed=false,lastKey='',wake=null;
+function unlock(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(C)ac=new C()}if(ac&&ac.state==='suspended')ac.resume();return ac}
+function beep(){const c=unlock();if(!c)return;const t0=c.currentTime;for(let i=0;i<3;i++){const o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=i%2?1320:990;g.gain.setValueAtTime(0.0001,t0+i*0.25);g.gain.exponentialRampToValueAtTime(0.6,t0+i*0.25+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+i*0.25+0.22);o.connect(g).connect(c.destination);o.start(t0+i*0.25);o.stop(t0+i*0.25+0.24)}}
+function ring(txt){$('ringTxt').textContent=txt;$('ring').classList.remove('hide');if(navigator.vibrate)navigator.vibrate([400,200,400]);clearInterval(ringT);beep();ringT=setInterval(()=>{beep();if(navigator.vibrate)navigator.vibrate(400)},1200)}
+$('stopRing').addEventListener('click',()=>{clearInterval(ringT);ringT=null;$('ring').classList.add('hide')});
+$('ringNow').addEventListener('click',()=>{unlock();ring('هذا صوت الجرس 🔔')});
+async function keepAwake(){try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(armed&&document.visibilityState==='visible')keepAwake()});
+function checkDue(){if(!armed)return;const n=new Date(),hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');const due=saved.filter(m=>!m.prn&&m.clock.includes(hm)&&!(endDate(m)&&endDate(m)<=n));const key=n.toDateString()+hm;if(due.length&&key!==lastKey){lastKey=key;ring('وقت الدواء: '+due.map(m=>m.name).join('، '))}}
+$('armBell').addEventListener('click',()=>{unlock();armed=!armed;const b=$('bellStatus');b.className='status on';
+  if(armed){keepAwake();setInterval(checkDue,10000);checkDue();$('armBell').textContent='وگّف الجرس';b.textContent='الجرس شغّال ✅ خلّي التطبيق مفتوح والشاشة شغالة والصوت مو صامت، ويدق بوقت كل جرعة.'}
+  else{try{wake&&wake.release()}catch(e){}$('armBell').textContent='شغّل الجرس للجرعات';b.textContent='الجرس متوقف.'}});
+
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
