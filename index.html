@@ -156,10 +156,10 @@ nav button[aria-current=page]{color:var(--pri);background:var(--card)}
 <div id="rem" class="modal hide" role="dialog" aria-modal="true" aria-labelledby="remH">
  <form id="remForm" class="sheet">
   <h2 id="remH">⏰ تنبيه دواء جديد</h2>
-  <label>اسم الدواء<input id="remName" required placeholder="مثلًا: بنادول" autocomplete="off"></label>
-  <label class="photo">صورة الدواء (اختياري)
+  <label class="photo">📷 صورة الدواء (أفضل شي)
    <input id="remPhoto" type="file" accept="image/*">
    <span id="remPhotoBox" class="pbox">📷 صوّر الدواء أو اختر صورة</span></label>
+  <label>اسم الدواء (اختياري)<input id="remName" placeholder="مثلًا: بنادول" autocomplete="off"></label>
   <label>وقت التنبيه</label>
   <div id="remTimes"></div>
   <button type="button" id="remMore" class="ghost">+ وقت ثاني باليوم</button>
@@ -391,12 +391,12 @@ addEventListener('appinstalled',()=>$('instBtn').classList.add('hide'));
 // ---- simple "add reminder" window ----
 function addTimeRow(v){const d=document.createElement('div');d.className='trow';d.innerHTML='<input type="time" required value="'+v+'" aria-label="وقت التنبيه"><button type="button" class="ghost" aria-label="حذف الوقت">✕</button>';d.querySelector('button').onclick=()=>{if($('remTimes').children.length>1)d.remove()};$('remTimes').appendChild(d)}
 function soon(){const d=new Date(Date.now()+3*60000);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
-document.querySelectorAll('[data-open-rem]').forEach(b=>b.addEventListener('click',()=>{$('remForm').reset();$('remTimes').innerHTML='';addTimeRow(soon());$('rem').classList.remove('hide');setTimeout(()=>$('remName').focus(),50)}));
+document.querySelectorAll('[data-open-rem]').forEach(b=>b.addEventListener('click',()=>{$('remForm').reset();$('remTimes').innerHTML='';addTimeRow(soon());$('rem').classList.remove('hide');0}));
 $('remMore').addEventListener('click',()=>addTimeRow('21:00'));
 $('remClose').addEventListener('click',()=>$('rem').classList.add('hide'));
 let lastAdd=[];
 $('remForm').addEventListener('submit',e=>{e.preventDefault();const clock=[...new Set([...$('remTimes').querySelectorAll('input')].map(i=>i.value).filter(Boolean))].sort();if(!clock.length)return;
-  const m={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:$('remName').value.trim(),strength:'',form:'tab',dose:'1',times:clock.length,clock,days:+$('remDays').value||0,meal:'any',prn:false,start:ymd(new Date()),raw:'',img:remImg,thumb:remThumb};
+  const m={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:$('remName').value.trim()||'💊 دواءك',strength:'',form:'tab',dose:'1',times:clock.length,clock,days:+$('remDays').value||0,meal:'any',prn:false,start:ymd(new Date()),raw:'',img:remImg,thumb:remThumb};
   saved=[...saved,m];persist();lastAdd=[m];$('rem').classList.add('hide');show('meds');
   try{dlIcs(buildIcs(lastAdd),'medicine-reminder.ics')}catch(err){}
   $('remDone').classList.remove('hide')});
