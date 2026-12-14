@@ -354,7 +354,8 @@ function buildIcs(list=saved){const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-
   for(const m of list){if(m.prn)continue;const e=endDate(m);if(e&&e<=now)continue;
     m.clock.forEach((t,j)=>{const [h,mi]=t.split(':').map(Number);const s=parseYmd(m.start);s.setHours(h,mi,0,0);let count=m.days||null;while(s<now){s.setDate(s.getDate()+1);if(count)count--}if(count===0)return;
       const sum=`💊 ${m.name} ${m.strength}`.trim(),desc=`${m.dose} ${FORM[m.form]||m.form} — ${MEAL[m.meal]||''}`;
-      L.push('BEGIN:VEVENT',`UID:${m.id}-${j}@rxreader`,`DTSTAMP:${stamp}`,`DTSTART:${icsDT(s)}`,'DURATION:PT10M',`RRULE:FREQ=DAILY${count?';COUNT='+count:''}`,`SUMMARY:${icsEsc(sum)}`,`DESCRIPTION:${icsEsc(desc+(m.thumb?"\\nاضغط الرابط حتى تشوف صورة الدواء":""))}`,`URL:${doseLink(m,t)}`,'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsEsc(sum)}`,'TRIGGER:PT0M','END:VALARM','END:VEVENT')})}
+      for(const [k,off] of [[0,0],[1,2],[2,5]]){const s2=new Date(s.getTime()+off*60000);const sumK=k?(k===1?'🔔 تذكير: '+sum:'⏰ آخر تذكير: '+sum):sum;
+      L.push('BEGIN:VEVENT',`UID:${m.id}-${j}-${k}@rxreader`,`DTSTAMP:${stamp}`,`DTSTART:${icsDT(s2)}`,'DURATION:PT10M',`RRULE:FREQ=DAILY${count?';COUNT='+count:''}`,`SUMMARY:${icsEsc(sumK)}`,`DESCRIPTION:${icsEsc(desc+(m.thumb?"\\nاضغط الرابط حتى تشوف صورة الدواء":""))}`,`URL:${doseLink(m,t)}`,'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsEsc(sumK)}`,'TRIGGER:PT0M','END:VALARM','END:VEVENT')}})}
   L.push('END:VCALENDAR');return L.map(icsFold).join('\r\n')}
 $('ics').addEventListener('click',()=>{const txt=buildIcs(),s=$('icsStatus');s.className='status on';
   try{const url=URL.createObjectURL(new Blob([txt],{type:'text/calendar'}));const a=document.createElement('a');a.href=url;a.download='medicine-reminders.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
@@ -396,7 +397,7 @@ $('remMore').addEventListener('click',()=>addTimeRow('21:00'));
 $('remClose').addEventListener('click',()=>$('rem').classList.add('hide'));
 let lastAdd=[];
 $('remForm').addEventListener('submit',e=>{e.preventDefault();const clock=[...new Set([...$('remTimes').querySelectorAll('input')].map(i=>i.value).filter(Boolean))].sort();if(!clock.length)return;
-  const m={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:$('remName').value.trim()||'💊 دواءك',strength:'',form:'tab',dose:'1',times:clock.length,clock,days:+$('remDays').value||0,meal:'any',prn:false,start:ymd(new Date()),raw:'',img:remImg,thumb:remThumb};
+  const m={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:$('remName').value.trim()||'دواءك',strength:'',form:'tab',dose:'1',times:clock.length,clock,days:+$('remDays').value||0,meal:'any',prn:false,start:ymd(new Date()),raw:'',img:remImg,thumb:remThumb};
   saved=[...saved,m];persist();lastAdd=[m];$('rem').classList.add('hide');show('meds');
   try{dlIcs(buildIcs(lastAdd),'medicine-reminder.ics')}catch(err){}
   $('remDone').classList.remove('hide')});
