@@ -41,6 +41,10 @@ textarea{min-height:110px;direction:ltr;text-align:left}
 .status{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--card);display:none}
 .status.on{display:block}
 .status.err{color:var(--acc)}
+.photo input{display:none}.pbox{display:flex;align-items:center;justify-content:center;min-height:90px;border:2px dashed var(--line);border-radius:14px;font-weight:400;color:var(--mute);overflow:hidden}.pbox img{max-height:160px;max-width:100%;border-radius:10px}
+.ringov.blue{background:rgba(11,95,217,.96)}.dhello{font-size:22px;font-weight:700;margin-bottom:12px}.dimg{display:block;max-width:80vw;max-height:42vh;margin:0 auto 10px;border-radius:16px;border:4px solid #fff;object-fit:contain;background:#fff}.dimg.hide{display:none}.dtime{font-size:18px;margin:-8px 0 18px;opacity:.9}
+.ringov.blue button{color:#0b5fd9}.instbtn{width:100%;margin:0 0 12px}.shr{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 6px}
+
 .addrem{width:100%;font-size:20px;padding:18px;margin:0 0 16px;background:#0b5fd9;color:#fff;border-radius:16px;box-shadow:0 4px 14px rgba(11,95,217,.35)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;z-index:90}.modal.hide{display:none}
 .sheet{background:var(--bg,#fff);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;max-height:92vh;overflow:auto}
@@ -90,6 +94,7 @@ nav button[aria-current=page]{color:var(--pri);background:var(--card)}
 
 <main>
 <section id="v-scan">
+  <button id="instBtn" class="ghost instbtn hide">📲 ثبّت التطبيق على شاشة التلفون</button>
   <button class="addrem" data-open-rem>⏰ أضف تنبيه دواء</button>
   <label class="drop" id="drop" for="file">
     <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="color:var(--pri)" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="4"/></svg>
@@ -152,6 +157,9 @@ nav button[aria-current=page]{color:var(--pri);background:var(--card)}
  <form id="remForm" class="sheet">
   <h2 id="remH">⏰ تنبيه دواء جديد</h2>
   <label>اسم الدواء<input id="remName" required placeholder="مثلًا: بنادول" autocomplete="off"></label>
+  <label class="photo">صورة الدواء (اختياري)
+   <input id="remPhoto" type="file" accept="image/*">
+   <span id="remPhotoBox" class="pbox">📷 صوّر الدواء أو اختر صورة</span></label>
   <label>وقت التنبيه</label>
   <div id="remTimes"></div>
   <button type="button" id="remMore" class="ghost">+ وقت ثاني باليوم</button>
@@ -172,7 +180,19 @@ nav button[aria-current=page]{color:var(--pri);background:var(--card)}
   <button id="remOk" class="go">تمام، ضفته ✅</button>
  </div>
 </div>
-<div id="ring" class="ringov hide" role="alertdialog" aria-live="assertive"><div class="ringcard"><div class="bell">🔔</div><div id="ringTxt" class="ringtxt">وقت الدواء</div><button id="stopRing">أخذته، وگّف الجرس</button></div></div>
+<div id="dose" class="ringov blue hide" role="alertdialog" aria-modal="true" aria-labelledby="doseName"><div class="ringcard">
+  <div class="dhello">هذا علاجك هسه 💊</div>
+  <img id="doseImg" class="dimg hide" alt="صورة الدواء">
+  <div id="doseName" class="ringtxt"></div>
+  <div id="doseTime" class="dtime"></div>
+  <button id="doseOk">أخذته ✅</button></div></div>
+<div id="install" class="modal hide" role="dialog" aria-modal="true" aria-labelledby="instH"><div class="sheet center">
+  <div style="font-size:56px">📲</div><h2 id="instH">ثبّت التطبيق على الشاشة</h2>
+  <div id="instIos" class="hide"><p class="biglbl">1. اضغط زر <b>المشاركة</b> <span class="shr">⬆️</span> تحت بـ Safari<br>2. اختر <b>«إضافة إلى الشاشة الرئيسية»</b><br>3. اضغط <b>«إضافة»</b></p></div>
+  <div id="instAnd" class="hide"><p class="biglbl">اضغط الزر تحت، وبعدين <b>«تثبيت»</b></p><button id="instGo" class="go">ثبّت هسه</button></div>
+  <div id="instOther" class="hide"><p class="biglbl">افتح قائمة المتصفح ⋮ واختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b></p></div>
+  <button id="instClose" class="ghost">تمام</button></div></div>
+<div id="ring" class="ringov hide" role="alertdialog" aria-live="assertive"><div class="ringcard"><div class="bell">🔔</div><img id="ringImg" class="dimg hide" alt="صورة الدواء"><div id="ringTxt" class="ringtxt">وقت الدواء</div><button id="stopRing">أخذته، وگّف الجرس</button></div></div>
 <nav>
   <button id="t-scan" aria-current="page">قراءة وصفة</button>
   <button id="t-meds">أدويتي</button>
@@ -334,8 +354,8 @@ function buildIcs(list=saved){const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-
   for(const m of list){if(m.prn)continue;const e=endDate(m);if(e&&e<=now)continue;
     m.clock.forEach((t,j)=>{const [h,mi]=t.split(':').map(Number);const s=parseYmd(m.start);s.setHours(h,mi,0,0);let count=m.days||null;while(s<now){s.setDate(s.getDate()+1);if(count)count--}if(count===0)return;
       const sum=`💊 ${m.name} ${m.strength}`.trim(),desc=`${m.dose} ${FORM[m.form]||m.form} — ${MEAL[m.meal]||''}`;
-      L.push('BEGIN:VEVENT',`UID:${m.id}-${j}@rxreader`,`DTSTAMP:${stamp}`,`DTSTART:${icsDT(s)}`,'DURATION:PT10M',`RRULE:FREQ=DAILY${count?';COUNT='+count:''}`,`SUMMARY:${icsEsc(sum)}`,`DESCRIPTION:${icsEsc(desc)}`,'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsEsc(sum)}`,'TRIGGER:PT0M','END:VALARM','END:VEVENT')})}
-  L.push('END:VCALENDAR');return L.join('\r\n')}
+      L.push('BEGIN:VEVENT',`UID:${m.id}-${j}@rxreader`,`DTSTAMP:${stamp}`,`DTSTART:${icsDT(s)}`,'DURATION:PT10M',`RRULE:FREQ=DAILY${count?';COUNT='+count:''}`,`SUMMARY:${icsEsc(sum)}`,`DESCRIPTION:${icsEsc(desc+(m.thumb?"\\nاضغط الرابط حتى تشوف صورة الدواء":""))}`,`URL:${doseLink(m,t)}`,'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsEsc(sum)}`,'TRIGGER:PT0M','END:VALARM','END:VEVENT')})}
+  L.push('END:VCALENDAR');return L.map(icsFold).join('\r\n')}
 $('ics').addEventListener('click',()=>{const txt=buildIcs(),s=$('icsStatus');s.className='status on';
   try{const url=URL.createObjectURL(new Blob([txt],{type:'text/calendar'}));const a=document.createElement('a');a.href=url;a.download='medicine-reminders.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
     s.textContent='إذا طلعت نافذة التقويم اضغط "إضافة الكل". وإذا نزل كملف، افتحه من التنزيلات.';$('icsText').value=txt;$('icsBox').classList.remove('hide')}
@@ -347,6 +367,27 @@ $('t-meds').addEventListener('click',()=>show('meds'));
 show('scan');
 
 
+
+// ---- medicine photo, dose screen, install help ----
+function icsFold(l){const enc=new TextEncoder();if(enc.encode(l).length<=74)return l;const out=[];let cur='',n=0;for(const ch of l){const b=enc.encode(ch).length;if(n+b>74){out.push(cur);cur=' ';n=1}cur+=ch;n+=b}out.push(cur);return out.join('\r\n')}
+function doseLink(m,t){const p=new URLSearchParams({n:m.name,t:t||''});if(m.thumb)p.set('i',m.thumb.replace(/^data:image\/jpeg;base64,/,''));return location.origin+location.pathname+'#dose='+m.id+'&'+p.toString()}
+async function toJpeg(file,max,q){const bmp=await createImageBitmap(file);const k=Math.min(1,max/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)}
+let remImg=null,remThumb=null;
+$('remPhoto').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{remImg=await toJpeg(f,640,0.75);remThumb=await toJpeg(f,180,0.6);$('remPhotoBox').innerHTML='<img alt="صورة الدواء" src="'+remImg+'">'}catch(err){remImg=remThumb=null}});
+document.querySelectorAll('[data-open-rem]').forEach(b=>b.addEventListener('click',()=>{remImg=remThumb=null;$('remPhotoBox').textContent='📷 صوّر الدواء أو اختر صورة'}));
+function showDose(name,time,img){$('doseName').textContent=name;$('doseTime').textContent=time?'الوقت: '+time:'';const im=$('doseImg');if(img){im.src=img;im.classList.remove('hide')}else im.classList.add('hide');$('dose').classList.remove('hide')}
+$('doseOk').addEventListener('click',()=>{$('dose').classList.add('hide');history.replaceState(null,'',location.pathname)});
+function fromHash(){if(!location.hash.startsWith('#dose='))return;const p=new URLSearchParams(location.hash.slice(1));const id=p.get('dose'),m=saved.find(x=>x.id===id);const i=p.get('i');showDose(p.get('n')||(m&&m.name)||'الدواء',p.get('t')||'',(m&&m.img)||(i?'data:image/jpeg;base64,'+i:null))}
+window.addEventListener('hashchange',fromHash);setTimeout(fromHash,0);
+// install help
+let deferredPrompt=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(!standalone)$('instBtn').classList.remove('hide');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e});
+$('instBtn').addEventListener('click',()=>{for(const x of ['instIos','instAnd','instOther'])$(x).classList.add('hide');$(isIos?'instIos':deferredPrompt?'instAnd':'instOther').classList.remove('hide');$('install').classList.remove('hide')});
+$('instGo').addEventListener('click',async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice.catch(()=>{});deferredPrompt=null;$('install').classList.add('hide')});
+$('instClose').addEventListener('click',()=>$('install').classList.add('hide'));
+addEventListener('appinstalled',()=>$('instBtn').classList.add('hide'));
+
 // ---- simple "add reminder" window ----
 function addTimeRow(v){const d=document.createElement('div');d.className='trow';d.innerHTML='<input type="time" required value="'+v+'" aria-label="وقت التنبيه"><button type="button" class="ghost" aria-label="حذف الوقت">✕</button>';d.querySelector('button').onclick=()=>{if($('remTimes').children.length>1)d.remove()};$('remTimes').appendChild(d)}
 function soon(){const d=new Date(Date.now()+3*60000);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
@@ -355,7 +396,7 @@ $('remMore').addEventListener('click',()=>addTimeRow('21:00'));
 $('remClose').addEventListener('click',()=>$('rem').classList.add('hide'));
 let lastAdd=[];
 $('remForm').addEventListener('submit',e=>{e.preventDefault();const clock=[...new Set([...$('remTimes').querySelectorAll('input')].map(i=>i.value).filter(Boolean))].sort();if(!clock.length)return;
-  const m={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:$('remName').value.trim(),strength:'',form:'tab',dose:'1',times:clock.length,clock,days:+$('remDays').value||0,meal:'any',prn:false,start:ymd(new Date()),raw:''};
+  const m={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:$('remName').value.trim(),strength:'',form:'tab',dose:'1',times:clock.length,clock,days:+$('remDays').value||0,meal:'any',prn:false,start:ymd(new Date()),raw:'',img:remImg,thumb:remThumb};
   saved=[...saved,m];persist();lastAdd=[m];$('rem').classList.add('hide');show('meds');
   try{dlIcs(buildIcs(lastAdd),'medicine-reminder.ics')}catch(err){}
   $('remDone').classList.remove('hide')});
@@ -372,10 +413,10 @@ function unlock(){if(!ac){const C=window.AudioContext||window.webkitAudioContext
 function beep(){const c=unlock();if(!c)return;const t0=c.currentTime;for(let i=0;i<3;i++){const o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=i%2?1320:990;g.gain.setValueAtTime(0.0001,t0+i*0.25);g.gain.exponentialRampToValueAtTime(0.6,t0+i*0.25+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+i*0.25+0.22);o.connect(g).connect(c.destination);o.start(t0+i*0.25);o.stop(t0+i*0.25+0.24)}}
 function ring(txt){$('ringTxt').textContent=txt;$('ring').classList.remove('hide');if(navigator.vibrate)navigator.vibrate([400,200,400]);clearInterval(ringT);beep();ringT=setInterval(()=>{beep();if(navigator.vibrate)navigator.vibrate(400)},1200)}
 $('stopRing').addEventListener('click',()=>{clearInterval(ringT);ringT=null;$('ring').classList.add('hide')});
-$('ringNow').addEventListener('click',()=>{unlock();ring('هذا صوت الجرس 🔔')});
+$('ringNow').addEventListener('click',()=>{unlock();$('ringImg').classList.add('hide');ring('هذا صوت الجرس 🔔')});
 async function keepAwake(){try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(armed&&document.visibilityState==='visible')keepAwake()});
-function checkDue(){if(!armed)return;const n=new Date(),hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');const due=saved.filter(m=>!m.prn&&m.clock.includes(hm)&&!(endDate(m)&&endDate(m)<=n));const key=n.toDateString()+hm;if(due.length&&key!==lastKey){lastKey=key;ring('وقت الدواء: '+due.map(m=>m.name).join('، '))}}
+function checkDue(){if(!armed)return;const n=new Date(),hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');const due=saved.filter(m=>!m.prn&&m.clock.includes(hm)&&!(endDate(m)&&endDate(m)<=n));const key=n.toDateString()+hm;if(due.length&&key!==lastKey){lastKey=key;{const im=$('ringImg'),w=due.find(m=>m.img);if(w){im.src=w.img;im.classList.remove('hide')}else im.classList.add('hide');ring('هذا علاجك هسه: '+due.map(m=>m.name).join('، '))}}}
 function autoArm(){if(armed)return;unlock();armed=true;keepAwake();setInterval(checkDue,10000);checkDue();$('armBell').textContent='وگّف الجرس'}
 document.addEventListener('pointerdown',autoArm,{once:true});
 $('armBell').addEventListener('click',()=>{unlock();if(armed&&!$('armBell').dataset.manual){$('armBell').dataset.manual=1}armed=!armed;const b=$('bellStatus');b.className='status on';
